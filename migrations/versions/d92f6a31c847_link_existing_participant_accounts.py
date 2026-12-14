@@ -15,9 +15,9 @@ depends_on = None
 def upgrade():
     op.execute(
         "UPDATE participant SET user_id = ("
-        "SELECT user.id FROM user "
-        "WHERE lower(user.email) = lower(participant.email) "
-        "AND user.role = 'participant' ORDER BY user.id LIMIT 1"
+        'SELECT "user".id FROM "user" '
+        'WHERE lower("user".email) = lower(participant.email) '
+        'AND "user".role = \'participant\' ORDER BY "user".id LIMIT 1'
         ") WHERE user_id IS NULL"
     )
 
