@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}My Attendance – EventSync{% endblock %}
+{% block content %}
+<div class="container py-5">
+  {% if not participant %}
+    <div class="empty-state">No participant registration is linked to this account.</div>
+  {% else %}
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="panel">
+          <span class="eyebrow text-primary">PARTICIPANT STATUS</span>
+          <h1>{{participant.name}}</h1>
+          <p class="participant-id">{{participant.participant_id}}</p>
+          <dl class="row mt-4">
+            <dt class="col-sm-4">Event</dt><dd class="col-sm-8">{{participant.event.name}}</dd>
+            <dt class="col-sm-4">Session</dt><dd class="col-sm-8">{{registration.session.name if registration else '-'}}</dd>
+            <dt class="col-sm-4">Registration status</dt><dd class="col-sm-8"><span class="badge bg-primary">{{registration.status if registration else 'Not registered'}}</span></dd>
+            <dt class="col-sm-4">Attendance status</dt><dd class="col-sm-8">{% if participant.id in attended_participant_ids %}<span class="badge bg-success">Checked in</span>{% else %}<span class="badge bg-secondary">Not checked in</span>{% endif %}</dd>
+          </dl>
+          <form method="post" action="{{url_for('main.refresh_participant_pass', participant_id=participant.participant_id)}}" class="d-inline"><input type="hidden" name="csrf_token" value="{{csrf_token()}}"><button class="btn btn-outline-primary">Generate / view secure pass</button></form>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="panel">
+          <h3>Check-in history</h3>
+          {% for attendance in attendances %}
+            <div class="activity-item">
+              <strong>{{attendance.participant.participant_id}} · {{attendance.session.event.name}} / {{attendance.session.name}}</strong>
+              <span>{{attendance.checked_in_at.strftime('%d %b %Y, %H:%M')}} · {{attendance.check_in_method|title}}</span>
+            </div>
+          {% else %}
+            <p class="text-muted">No successful check-in recorded.</p>
+          {% endfor %}
+        </div>
+      </div>
+      {% if participant_records|length > 1 %}
+      <div class="col-12"><div class="panel"><h3>Other registrations</h3><div class="row g-3">
+        {% for record in participant_records[1:] %}
+        <div class="col-md-6"><div class="border rounded p-3"><strong>{{record.event.name}}</strong><div>{{record.registration.session.name if record.registration else '-'}}</div><div>Participant ID: <span class="participant-id">{{record.participant_id}}</span></div><div>Attendance: {% if record.id in attended_participant_ids %}<span class="badge bg-success">Checked in</span>{% else %}<span class="badge bg-secondary">Not checked in</span>{% endif %}</div><form method="post" action="{{url_for('main.refresh_participant_pass', participant_id=record.participant_id)}}"><input type="hidden" name="csrf_token" value="{{csrf_token()}}"><button class="btn btn-sm btn-outline-primary mt-2">Generate pass</button></form></div></div>
+        {% endfor %}
+      </div></div></div>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

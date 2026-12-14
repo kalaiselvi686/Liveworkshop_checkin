@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}EventSync – Live Workshops{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container py-5">
+    <div class="row align-items-center">
+      <div class="col-lg-7 text-white"><span class="eyebrow">LIVE WORKSHOP CHECK-IN</span><h1>Where great events meet <span>seamless attendance.</span></h1><p class="lead">Register, receive your secure pass, and check in with confidence.</p><a href="{{url_for('main.register')}}" class="btn btn-accent btn-lg">Register now</a></div>
+      <div class="col-lg-5 d-none d-lg-block"><div class="hero-card"><div class="hero-card-top"><i></i><i></i><i></i></div><div class="hero-card-body"><span>EVENT REGISTRATION</span><strong>Ready for check-in</strong><div class="progress"><div class="progress-bar" style="width:72%"></div></div></div></div></div>
+    </div>
+  </div>
+</section>
+<div class="container py-5"><h2 class="section-title">Upcoming workshops</h2><div class="row g-4">
+{% for event in events %}
+<div class="col-md-6 col-lg-4"><article class="event-card"><div class="event-date"><strong>{{event.event_date.strftime('%d')}}</strong><span>{{event.event_date.strftime('%b')}}</span></div><h3>{{event.name}}</h3><p>{{event.description[:120]}}</p><div class="event-meta">{{event.venue}}</div><a class="btn btn-primary w-100" href="{{url_for('main.register')}}">View & register</a></article></div>
+{% else %}<div class="col-12"><div class="empty-state">No published events yet.</div></div>{% endfor %}
+</div></div>
+{% endblock %}

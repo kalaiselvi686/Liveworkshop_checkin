@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Check-in Kiosk – EventSync{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="kiosk-card">
+        <span class="eyebrow text-primary">CHECK-IN OPERATOR</span>
+        <h1>Validate participant</h1>
+        <div class="mb-3"><label class="form-label">Event</label><select class="form-select" id="kiosk-event"><option value="">Choose event</option>{% for e in events %}<option value="{{e.id}}">{{e.name}}</option>{% endfor %}</select></div>
+        <div class="mb-3"><label class="form-label">Session</label><select class="form-select" id="kiosk-session"><option value="">Choose session</option></select></div>
+        <label class="form-label">Secure token / QR</label>
+        <div class="input-group mb-3"><input class="form-control form-control-lg" id="token" autocomplete="off" placeholder="Paste or scan token"><button class="btn btn-primary" id="checkin-btn">Check in</button></div>
+        <label class="form-label">Manual Participant ID alternative</label>
+        <div class="input-group"><input class="form-control" id="participant-id" autocomplete="off" placeholder="EVT-YYYY-00001"><button class="btn btn-outline-primary" id="manual-checkin-btn" type="button">Check in by ID</button></div>
+        <button class="btn btn-outline-primary mt-3" id="scan-qr-btn" type="button">Scan QR with camera</button>
+        <video id="qr-video" class="d-none w-100 mt-3" playsinline></video>
+        <div id="checkin-result" class="mt-4"></div>
+        <div class="network-status mt-3"><span id="network-dot"></span><span id="network-text">Checking network…</span></div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="panel mb-4"><h3>Live capacity</h3><div id="capacity-list"><p class="text-muted">Select an event to view capacity.</p></div></div>
+      <div class="panel"><h3>My recent check-ins</h3><div class="table-responsive"><table class="table"><thead><tr><th>Participant</th><th>Session</th><th>Time</th></tr></thead><tbody>{% for item in history %}<tr><td>{{item.participant.participant_id}}</td><td>{{item.session.name}}</td><td>{{item.checked_in_at.strftime('%H:%M:%S')}}</td></tr>{% else %}<tr><td colspan="3" class="text-muted">No check-ins yet.</td></tr>{% endfor %}</tbody></table></div></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-5">
+  <div class="smart-pass">
+    <div class="pass-brand"><span class="brand-mark">E</span><strong>EventSync</strong></div>
+    {% if qr %}<img src="{{qr}}" class="qr-code" alt="Check-in QR code">{% else %}<div class="qr-placeholder">Secure QR pass</div>{% endif %}
+    <h2>{{participant.name}}</h2>
+    <p class="participant-id">{{participant.participant_id}}</p>
+    <hr>
+    <div class="pass-row"><span>Event</span><strong>{{participant.event.name}}</strong></div>
+    <div class="pass-row"><span>Session</span><strong>{{registration.session.name}}</strong></div>
+    {% if token %}<div class="pass-row"><span>Expires</span><strong>{{token.expires_at.strftime('%d %b %Y, %I:%M %p')}}</strong></div>{% endif %}
+    {% if token %}<a class="btn btn-primary w-100 mt-3" href="{{url_for('main.participant_pass_pdf', participant_id=participant.participant_id, token=request.args.get('token',''))}}">Download PDF pass</a>{% endif %}
+    <button class="btn btn-outline-primary w-100 mt-2" onclick="window.print()">Print / save pass</button>
+  </div>
+</div>
+{% endblock %}

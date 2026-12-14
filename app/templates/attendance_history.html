@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Attendance History – EventSync{% endblock %}
+{% block content %}
+<div class="container-fluid py-4">
+  <h1>Attendance history</h1>
+  <form class="filter-bar row g-2 mb-3">
+    <div class="col-md-4"><select class="form-select" name="event_id"><option value="">All events</option>{% for event in events %}<option value="{{event.id}}" {{'selected' if request.args.get('event_id')|int == event.id}}>{{event.name}}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><select class="form-select" name="session_id"><option value="">All sessions</option>{% for session in sessions %}<option value="{{session.id}}" {{'selected' if request.args.get('session_id')|int == session.id}}>{{session.name}}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><button class="btn btn-primary w-100">Filter</button></div>
+  </form>
+  <div class="panel table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Participant ID</th><th>Name</th><th>Event</th><th>Session</th><th>Checked in</th><th>Method</th><th>Operator</th></tr></thead>
+      <tbody>
+      {% for attendance in attendance_records %}
+        <tr><td>{{attendance.participant_id}}</td><td>{{attendance.name}}</td><td>{{attendance.event}}</td><td>{{attendance.session}}</td><td>{{attendance.checked_in_at.strftime('%d %b %Y, %H:%M')}}</td><td>{{attendance.method}}</td><td>{{attendance.operator}}</td></tr>
+      {% else %}
+        <tr><td colspan="7" class="text-center py-4">No attendance records found.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

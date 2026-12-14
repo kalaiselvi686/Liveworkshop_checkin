@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="form-card">
+        <span class="eyebrow text-primary">PARTICIPANT REGISTRATION</span>
+        <h2>Reserve your place</h2>
+        <form method="post" id="registration-form">
+          <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Full name *</label><input class="form-control" name="name" minlength="2" required></div>
+            <div class="col-md-6"><label class="form-label">Email *</label><input class="form-control" name="email" type="email" required></div>
+            <div class="col-md-6"><label class="form-label">Phone</label><input class="form-control" name="phone"></div>
+            <div class="col-md-6"><label class="form-label">College / Organization</label><input class="form-control" name="organization"></div>
+            <div class="col-md-6"><label class="form-label">Event *</label><select class="form-select" name="event_id" id="event-select" required><option value="">Choose event</option>{% for e in events %}<option value="{{e.id}}">{{e.name}}</option>{% endfor %}</select></div>
+            <div class="col-md-6"><label class="form-label">Session *</label><select class="form-select" name="session_id" id="session-select" required><option value="">Choose session</option></select></div>
+            <div class="col-md-12"><label class="form-label">Password for participant login</label><input class="form-control" name="password" type="password" minlength="8" autocomplete="new-password" placeholder="Optional now; required to sign in after this registration"></div>
+          </div>
+          <button class="btn btn-primary btn-lg w-100 mt-4">Complete registration</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("event-select").addEventListener("change", async function () {
+  const select = document.getElementById("session-select");
+  select.innerHTML = "<option>Loading...</option>";
+  if (!this.value) return;
+  const response = await fetch("/api/sessions/" + this.value);
+  const sessions = await response.json();
+  select.innerHTML = '<option value="">Choose session</option>' +
+    sessions.map(s => `<option value="${s.id}">${s.name} (${Math.max(0, s.capacity-s.checked)} seats left)</option>`).join("");
+});
+</script>
+{% endblock %}
