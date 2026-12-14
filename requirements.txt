@@ -8,7 +8,7 @@ qrcode==8.0
 Pillow==11.1.0
 reportlab==4.3.1
 gunicorn==23.0.0
-psycopg[binary]==3.2.5
+psycopg[binary]==3.2.10
 Flask-Limiter==3.10.1
 pytest==8.3.5
 redis==5.2.1
