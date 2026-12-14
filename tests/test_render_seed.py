@@ -194,3 +194,22 @@ def test_admin_repair_command_refuses_sqlite(app):
     assert "must run against PostgreSQL" in result.output
     with app.app_context():
         assert User.query.count() == 0
+
+
+def test_admin_repair_command_can_use_render_environment_secret(app, monkeypatch):
+    with app.app_context():
+        monkeypatch.setattr(db.engine.dialect, "name", "postgresql")
+
+    password = "env-admin-password"
+    result = app.test_cli_runner().invoke(
+        args=["repair-demo-admin-login", "--from-env"],
+        env={"DEMO_ADMIN_PASSWORD": password},
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "Created the admin account" in result.output
+    assert "Verified login and Events & sessions dashboard against PostgreSQL." in result.output
+    assert password not in result.output
+    with app.app_context():
+        admin = User.query.filter_by(email="admin@eventsync.local").one()
+        assert admin.check_password(password)

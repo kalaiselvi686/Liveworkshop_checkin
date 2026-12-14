@@ -77,11 +77,12 @@ Tests cover registration, duplicate prevention, unique IDs, check-in statuses, c
 
 1. Push the repository, including `render.yaml`, to GitHub and create a Blueprint in Render from that repository.
 2. Set `DEMO_ADMIN_PASSWORD` as a secret environment variable in Render before running the one-time demo seed. The seed uses it only when creating the admin account; it never resets an existing admin password.
-3. The start command runs `python -m flask --app app.py db upgrade`, then starts `gunicorn --bind 0.0.0.0:${PORT:-10000} 'app:create_app()'`. Gunicorn binds to Render's assigned `PORT`; database migrations run first.
-4. To seed the Render database separately, run `python -m flask --app app.py seed-render-demo` once in the Render service environment. The command uses `DATABASE_URL`, is safe to repeat, and does not create sample participants or attendance.
-5. To safely create or repair only the demo admin in Render PostgreSQL, run `python -m flask --app app.py repair-demo-admin-login` in the Render service environment. It refuses SQLite, prompts for the password without echoing it, preserves unrelated records, and verifies the Flask login and admin event/session controls before reporting success.
-6. Confirm the three event names on `/`, choose an event on `/register`, then request `/api/sessions/<event_id>` to confirm sessions. Log in at `/login` and verify the Events & sessions section at `/admin`.
-7. Render's free PostgreSQL databases expire; check the selected plans and understand the free-tier limits. Do not run the general `seed` command in production.
-8. Set `RATELIMIT_STORAGE_URI` to your Render Key Value Redis URL for shared rate limits across workers; `memory://` is for local development only.
+3. The start command runs migrations, optionally performs a one-time admin repair when `REPAIR_DEMO_ADMIN_ON_START=1`, then starts Gunicorn bound to Render's assigned `PORT`. The repair option is disabled unless explicitly enabled.
+4. To repair the demo admin without Render Shell access, set `DEMO_ADMIN_PASSWORD` to the intended password and `REPAIR_DEMO_ADMIN_ON_START` to `1` in Render's environment settings, then deploy. Check the deployment logs for successful PostgreSQL login/dashboard verification; afterward, set the repair flag to `0` or remove it and redeploy. The repair changes only the target admin account and never prints the password or hash.
+5. To seed the Render database separately, run `python -m flask --app app.py seed-render-demo` once in the Render service environment. The command uses `DATABASE_URL`, is safe to repeat, and does not create sample participants or attendance.
+6. To repair the admin interactively when Shell access is available, run `python -m flask --app app.py repair-demo-admin-login`. It refuses SQLite, prompts for the password without echoing it, preserves unrelated records, and verifies the Flask login and admin event/session controls before reporting success.
+7. Confirm the three event names on `/`, choose an event on `/register`, then request `/api/sessions/<event_id>` to confirm sessions. Log in at `/login` and verify the Events & sessions section at `/admin`.
+8. Render's free PostgreSQL databases expire; check the selected plans and understand the free-tier limits. Do not run the general `seed` command in production.
+9. Set `RATELIMIT_STORAGE_URI` to your Render Key Value Redis URL for shared rate limits across workers; `memory://` is for local development only.
 
 Do not expose demo credentials in production. Gunicorn is the production server; `python app.py` / Flask development server is for local use only.

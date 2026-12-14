@@ -1,1 +1,1 @@
-web: python -m flask --app app.py db upgrade && exec gunicorn --bind 0.0.0.0:${PORT:-10000} 'app:create_app()'
+web: python -m flask --app app.py db upgrade && if [ "${REPAIR_DEMO_ADMIN_ON_START:-0}" = "1" ]; then python -m flask --app app.py repair-demo-admin-login --from-env; fi && exec gunicorn --bind 0.0.0.0:${PORT:-10000} 'app:create_app()'

@@ -1,3 +1,5 @@
+import click
+
 from flask import Flask
 from flask_migrate import Migrate
 from config import Config
@@ -43,8 +45,13 @@ def create_app(config_class=Config):
         seed_render_demo()
 
     @app.cli.command("repair-demo-admin-login")
-    def repair_demo_admin_login_command():
-        import click
+    @click.option(
+        "--from-env",
+        is_flag=True,
+        help="Read the password from DEMO_ADMIN_PASSWORD instead of prompting.",
+    )
+    def repair_demo_admin_login_command(from_env):
+        import os
         from .extensions import db
         from .seed import repair_render_admin_login, verify_render_admin_login
 
@@ -55,11 +62,18 @@ def create_app(config_class=Config):
                 f"(current database dialect: {dialect})."
             )
 
-        password = click.prompt(
-            "Password for admin@eventsync.local",
-            hide_input=True,
-            confirmation_prompt=True,
-        )
+        if from_env:
+            password = os.getenv("DEMO_ADMIN_PASSWORD")
+            if not password:
+                raise click.ClickException(
+                    "DEMO_ADMIN_PASSWORD must be set in the Render environment."
+                )
+        else:
+            password = click.prompt(
+                "Password for admin@eventsync.local",
+                hide_input=True,
+                confirmation_prompt=True,
+            )
         if len(password) < 8:
             raise click.ClickException("Password must contain at least 8 characters.")
 
