@@ -37,4 +37,9 @@ def create_app(config_class=Config):
         seed_staff_accounts()
         print("Demo staff seed completed; existing users and participant data were not modified.")
 
+    @app.cli.command("seed-render-demo")
+    def seed_render_demo_command():
+        from .seed import seed_render_demo
+        seed_render_demo()
+
     return app

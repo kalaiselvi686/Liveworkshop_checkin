@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timedelta, timezone
 from sqlalchemy.exc import SQLAlchemyError
 from .extensions import db
@@ -12,6 +13,33 @@ DEMO_STAFF_ACCOUNTS = (
     ("EventSync Organizer", "organizer@eventsync.local", "organizer", "Organize123!"),
     ("EventSync Volunteer", "volunteer1@eventsync.local", "volunteer", "Volunteer123!"),
     ("EventSync Volunteer 2", "volunteer2@eventsync.local", "volunteer", "Volunteer123!"),
+)
+
+RENDER_DEMO_EVENTS = (
+    (
+        "AI & Python Workshop",
+        "Learn practical Python programming and build a small AI-powered project.",
+        "Innovation Lab",
+        7,
+        48,
+        (("Python Foundations", 9, 12, 24), ("Applied AI Lab", 13, 16, 24)),
+    ),
+    (
+        "Web Development Workshop",
+        "Build responsive web pages and connect them to a simple application backend.",
+        "Digital Studio",
+        14,
+        60,
+        (("Frontend Fundamentals", 9, 12, 30), ("Build and Deploy", 13, 16, 30)),
+    ),
+    (
+        "Data Science Workshop",
+        "Explore data preparation, visualization, and introductory predictive modeling.",
+        "Analytics Lab",
+        21,
+        50,
+        (("Data Wrangling and Visualization", 9, 12, 25), ("Predictive Modeling Lab", 13, 16, 25)),
+    ),
 )
 
 
@@ -44,6 +72,93 @@ def seed_staff_accounts():
     except SQLAlchemyError:
         db.session.rollback()
         raise
+
+
+def seed_render_demo():
+    admin_email = "admin@eventsync.local"
+    admin = User.query.filter_by(email=admin_email).first()
+    admin_created = False
+    admin_password = os.getenv("DEMO_ADMIN_PASSWORD")
+    events_created = 0
+    sessions_created = 0
+    now = datetime.now(timezone.utc)
+
+    try:
+        if admin is not None:
+            admin.role = "administrator"
+            admin.active = True
+        elif admin_password:
+            if len(admin_password) < 8:
+                raise RuntimeError("DEMO_ADMIN_PASSWORD must contain at least 8 characters.")
+            admin = User(
+                name="EventSync Administrator",
+                email=admin_email,
+                role="administrator",
+                active=True,
+            )
+            admin.set_password(admin_password)
+            db.session.add(admin)
+            admin_created = True
+
+        for name, description, venue, days_ahead, capacity, session_specs in RENDER_DEMO_EVENTS:
+            event_date = (now + timedelta(days=days_ahead)).replace(
+                hour=9, minute=0, second=0, microsecond=0
+            )
+            event = Event.query.filter_by(name=name).order_by(Event.id).first()
+            if event is None:
+                event = Event(
+                    name=name,
+                    description=description,
+                    venue=venue,
+                    event_date=event_date,
+                    registration_start=now - timedelta(minutes=5),
+                    registration_end=event_date - timedelta(hours=1),
+                    capacity=capacity,
+                    status="Published",
+                    active=True,
+                )
+                db.session.add(event)
+                db.session.flush()
+                events_created += 1
+            else:
+                event.status = "Published"
+                event.active = True
+
+            for session_name, start_hour, end_hour, session_capacity in session_specs:
+                workshop_session = Session.query.filter_by(
+                    event_id=event.id, name=session_name
+                ).first()
+                if workshop_session is None:
+                    db.session.add(Session(
+                        event_id=event.id,
+                        name=session_name,
+                        start_time=event_date.replace(hour=start_hour),
+                        end_time=event_date.replace(hour=end_hour),
+                        capacity=session_capacity,
+                        active=True,
+                    ))
+                    sessions_created += 1
+                else:
+                    workshop_session.active = True
+
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        raise
+
+    print(
+        f"Render demo seed complete: {events_created} events and "
+        f"{sessions_created} sessions added."
+    )
+    if admin_created:
+        print("Created the administrator account with a securely hashed password.")
+    elif admin is not None:
+        print("Existing admin password was preserved.")
+    else:
+        print(
+            "Administrator was not created. Set DEMO_ADMIN_PASSWORD in the "
+            "Render environment and redeploy."
+        )
 
 
 def seed_demo():
