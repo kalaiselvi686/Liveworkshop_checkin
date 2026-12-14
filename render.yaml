@@ -4,7 +4,7 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: "python -m flask --app app.py db upgrade && python -m flask --app app.py seed-render-demo && exec gunicorn 'app:create_app()'"
+    startCommand: "python -m flask --app app.py db upgrade && exec gunicorn --bind 0.0.0.0:${PORT:-10000} 'app:create_app()'"
     envVars:
       - key: FLASK_ENV
         value: production

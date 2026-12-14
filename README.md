@@ -76,9 +76,9 @@ Tests cover registration, duplicate prevention, unique IDs, check-in statuses, c
 ## Render deployment
 
 1. Push the repository, including `render.yaml`, to GitHub and create a Blueprint in Render from that repository.
-2. Set `DEMO_ADMIN_PASSWORD` as a secret environment variable in Render. The seed command uses it only when creating the admin account; it never resets an existing admin password.
-3. The start command runs `python -m flask --app app.py db upgrade`, then `python -m flask --app app.py seed-render-demo`, and then `exec gunicorn 'app:create_app()'`. The seed only adds the requested events/sessions and missing admin; it does not create sample participants or attendance.
-4. To run the seed manually against the Render database, run `python -m flask --app app.py seed-render-demo` in the Render service environment. It uses `DATABASE_URL`; it does not seed local SQLite when run in Render.
+2. Set `DEMO_ADMIN_PASSWORD` as a secret environment variable in Render before running the one-time demo seed. The seed uses it only when creating the admin account; it never resets an existing admin password.
+3. The start command runs `python -m flask --app app.py db upgrade`, then starts `gunicorn --bind 0.0.0.0:${PORT:-10000} 'app:create_app()'`. Gunicorn binds to Render's assigned `PORT`; database migrations run first.
+4. To seed the Render database separately, run `python -m flask --app app.py seed-render-demo` once in the Render service environment. The command uses `DATABASE_URL`, is safe to repeat, and does not create sample participants or attendance.
 5. To safely create or repair only the demo admin in Render PostgreSQL, run `python -m flask --app app.py repair-demo-admin-login` in the Render service environment. It refuses SQLite, prompts for the password without echoing it, preserves unrelated records, and verifies the Flask login and admin event/session controls before reporting success.
 6. Confirm the three event names on `/`, choose an event on `/register`, then request `/api/sessions/<event_id>` to confirm sessions. Log in at `/login` and verify the Events & sessions section at `/admin`.
 7. Render's free PostgreSQL databases expire; check the selected plans and understand the free-tier limits. Do not run the general `seed` command in production.
