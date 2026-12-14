@@ -1,5 +1,7 @@
 import os
+import re
 from datetime import datetime, timedelta, timezone
+from flask import current_app
 from sqlalchemy.exc import SQLAlchemyError
 from .extensions import db
 from .models import (User, Event, Session, Participant, Registration,
@@ -158,6 +160,87 @@ def seed_render_demo():
         print(
             "Administrator was not created. Set DEMO_ADMIN_PASSWORD in the "
             "Render environment and redeploy."
+        )
+
+
+def repair_render_admin_login(password):
+    if len(password) < 8:
+        raise ValueError("The admin password must contain at least 8 characters.")
+
+    email = "admin@eventsync.local"
+    admin = User.query.filter_by(email=email).first()
+    created = admin is None
+    password_changed = created
+    role_changed = False
+    active_changed = False
+
+    try:
+        if admin is None:
+            admin = User(
+                name="EventSync Administrator",
+                email=email,
+                role="administrator",
+                active=True,
+            )
+            db.session.add(admin)
+        else:
+            try:
+                password_matches = admin.check_password(password)
+            except ValueError:
+                password_matches = False
+            if not password_matches:
+                admin.set_password(password)
+                password_changed = True
+            if admin.role != "administrator":
+                admin.role = "administrator"
+                role_changed = True
+            if not admin.active:
+                admin.active = True
+                active_changed = True
+
+        if created:
+            admin.set_password(password)
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        raise
+
+    return {
+        "created": created,
+        "password_changed": password_changed,
+        "role_changed": role_changed,
+        "active_changed": active_changed,
+    }
+
+
+def verify_render_admin_login(password):
+    with current_app.test_client() as client:
+        base_url = "https://localhost"
+        login_page = client.get("/login", base_url=base_url)
+        match = re.search(
+            r'name="csrf_token"\s+value="([^"]+)"',
+            login_page.get_data(as_text=True),
+        )
+        if match is None:
+            return False
+
+        response = client.post(
+            "/login",
+            base_url=base_url,
+            data={
+                "csrf_token": match.group(1),
+                "email": "admin@eventsync.local",
+                "password": password,
+            },
+        )
+        if response.status_code != 302 or response.headers.get("Location") != "/admin":
+            return False
+
+        dashboard = client.get("/admin", base_url=base_url)
+        return (
+            dashboard.status_code == 200
+            and b"Admin Dashboard" in dashboard.data
+            and b"Create event" in dashboard.data
         )
 
 

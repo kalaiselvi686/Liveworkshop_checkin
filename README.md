@@ -79,8 +79,9 @@ Tests cover registration, duplicate prevention, unique IDs, check-in statuses, c
 2. Set `DEMO_ADMIN_PASSWORD` as a secret environment variable in Render. The seed command uses it only when creating the admin account; it never resets an existing admin password.
 3. The start command runs `python -m flask --app app.py db upgrade`, then `python -m flask --app app.py seed-render-demo`, and then `exec gunicorn 'app:create_app()'`. The seed only adds the requested events/sessions and missing admin; it does not create sample participants or attendance.
 4. To run the seed manually against the Render database, run `python -m flask --app app.py seed-render-demo` in the Render service environment. It uses `DATABASE_URL`; it does not seed local SQLite when run in Render.
-5. Confirm the three event names on `/`, choose an event on `/register`, then request `/api/sessions/<event_id>` to confirm sessions. Log in at `/login` with the configured admin credentials and verify the Events & sessions section at `/admin`.
-6. Render's free PostgreSQL databases expire; check the selected plans and understand the free-tier limits. Do not run the general `seed` command in production.
-7. Set `RATELIMIT_STORAGE_URI` to your Render Key Value Redis URL for shared rate limits across workers; `memory://` is for local development only.
+5. To safely create or repair only the demo admin in Render PostgreSQL, run `python -m flask --app app.py repair-demo-admin-login` in the Render service environment. It refuses SQLite, prompts for the password without echoing it, preserves unrelated records, and verifies the Flask login and admin event/session controls before reporting success.
+6. Confirm the three event names on `/`, choose an event on `/register`, then request `/api/sessions/<event_id>` to confirm sessions. Log in at `/login` and verify the Events & sessions section at `/admin`.
+7. Render's free PostgreSQL databases expire; check the selected plans and understand the free-tier limits. Do not run the general `seed` command in production.
+8. Set `RATELIMIT_STORAGE_URI` to your Render Key Value Redis URL for shared rate limits across workers; `memory://` is for local development only.
 
 Do not expose demo credentials in production. Gunicorn is the production server; `python app.py` / Flask development server is for local use only.

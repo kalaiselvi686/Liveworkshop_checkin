@@ -42,4 +42,45 @@ def create_app(config_class=Config):
         from .seed import seed_render_demo
         seed_render_demo()
 
+    @app.cli.command("repair-demo-admin-login")
+    def repair_demo_admin_login_command():
+        import click
+        from .extensions import db
+        from .seed import repair_render_admin_login, verify_render_admin_login
+
+        dialect = db.engine.dialect.name
+        if dialect != "postgresql":
+            raise click.ClickException(
+                "Refusing admin repair: this command must run against PostgreSQL "
+                f"(current database dialect: {dialect})."
+            )
+
+        password = click.prompt(
+            "Password for admin@eventsync.local",
+            hide_input=True,
+            confirmation_prompt=True,
+        )
+        if len(password) < 8:
+            raise click.ClickException("Password must contain at least 8 characters.")
+
+        result = repair_render_admin_login(password)
+        if not verify_render_admin_login(password):
+            raise click.ClickException(
+                "The account was saved, but Flask login/dashboard verification failed."
+            )
+
+        if result["created"]:
+            click.echo("Created the admin account with a securely hashed password.")
+        elif result["password_changed"]:
+            click.echo("Updated only the existing admin password hash.")
+        else:
+            click.echo("The existing admin password already matches; it was not changed.")
+        if result["role_changed"]:
+            click.echo("Set the requested account role to administrator.")
+        if result["active_changed"]:
+            click.echo("Reactivated the requested admin account.")
+        click.echo(
+            "Verified login and Events & sessions dashboard against PostgreSQL."
+        )
+
     return app

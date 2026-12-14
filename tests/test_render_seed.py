@@ -6,6 +6,7 @@ import pytest
 from app import create_app
 from app.extensions import db
 from app.models import Attendance, Event, Participant, Session, User
+from app.seed import repair_render_admin_login, verify_render_admin_login
 
 
 class RenderSeedTestConfig:
@@ -156,3 +157,40 @@ def test_render_seed_preserves_existing_records_and_admin_password(app, monkeypa
         assert db.session.get(Attendance, attendance_id) is not None
         assert Participant.query.count() == 1
         assert Attendance.query.count() == 1
+
+
+def test_admin_repair_updates_only_target_and_verifies_login(app):
+    with app.app_context():
+        admin = User(name="Existing admin", email="admin@eventsync.local",
+                     role="participant", active=False)
+        admin.set_password("old-admin-password")
+        db.session.add(admin)
+        db.session.commit()
+
+        result = repair_render_admin_login("new-admin-password")
+
+        assert result == {
+            "created": False,
+            "password_changed": True,
+            "role_changed": True,
+            "active_changed": True,
+        }
+        assert verify_render_admin_login("new-admin-password")
+        assert admin.check_password("new-admin-password")
+        assert admin.role == "administrator"
+        assert admin.active is True
+        assert User.query.count() == 1
+
+        original_hash = admin.password_hash
+        result = repair_render_admin_login("new-admin-password")
+        assert result["password_changed"] is False
+        assert admin.password_hash == original_hash
+
+
+def test_admin_repair_command_refuses_sqlite(app):
+    result = app.test_cli_runner().invoke(args=["repair-demo-admin-login"])
+
+    assert result.exit_code != 0
+    assert "must run against PostgreSQL" in result.output
+    with app.app_context():
+        assert User.query.count() == 0
