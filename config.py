@@ -12,6 +12,9 @@ class Config:
     elif DATABASE_URL.startswith("postgresql://"):
         DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
     SQLALCHEMY_DATABASE_URI = DATABASE_URL
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        "pool_pre_ping": DATABASE_URL.startswith("postgresql+psycopg://")
+    }
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     TOKEN_EXPIRY_MINUTES = int(os.getenv("TOKEN_EXPIRY_MINUTES", "30"))
     WTF_CSRF_ENABLED = os.getenv("WTF_CSRF_ENABLED", "1") == "1"

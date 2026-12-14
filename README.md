@@ -75,13 +75,10 @@ Tests cover registration, duplicate prevention, unique IDs, check-in statuses, c
 
 ## Render deployment
 
-1. Create a PostgreSQL database in Render.
-2. Create a Web Service with build command `pip install -r requirements.txt`.
-3. Set start command `gunicorn app:app`.
-4. Set `DATABASE_URL` to the Render PostgreSQL URL. The app maps Render's `postgresql://` URL to psycopg 3.
-5. Set `SECRET_KEY` to a cryptographically random value.
-6. Set `FLASK_ENV=production`, `FLASK_DEBUG=0` and `TOKEN_EXPIRY_MINUTES=30`.
-7. Set `RATELIMIT_STORAGE_URI` to your Render Key Value Redis URL for shared rate limits across workers; `memory://` is for local development only.
-8. Run `python -m flask --app app.py db upgrade` as the Render pre-deploy command (or once in the service shell before serving traffic).
+1. Push the repository, including `render.yaml`, to GitHub and create a Blueprint in Render from that repository.
+2. The Blueprint defines the Python Web Service, PostgreSQL database, generated `SECRET_KEY`, and `DATABASE_URL` connection. It installs `requirements.txt`, runs `flask db upgrade` before deployment, and starts `gunicorn app:app`.
+3. Choose a persistent PostgreSQL plan when applying the Blueprint. Render's free PostgreSQL databases expire; check the selected service and database plans for any charges.
+4. The database migration creates/updates the PostgreSQL schema. It does not copy data from your local SQLite database, which remains untouched. Do not run the demo seed in production.
+5. Set `RATELIMIT_STORAGE_URI` to your Render Key Value Redis URL for shared rate limits across workers; `memory://` is for local development only.
 
-Do not run the demo seed or expose demo credentials in production. Gunicorn is the production server; `python app.py` / Flask development server is for local use only.
+Do not expose demo credentials in production. Gunicorn is the production server; `python app.py` / Flask development server is for local use only.
